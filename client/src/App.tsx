@@ -10,6 +10,8 @@ import Products from "@/pages/products";
 import Checkout from "@/pages/checkout";
 import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
+import '@fortawesome/fontawesome-free/css/all.min.css';
+
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();

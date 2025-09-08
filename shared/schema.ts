@@ -1,34 +1,59 @@
-import { pgTable, text, integer, timestamp, boolean, varchar, numeric, pgEnum } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  integer,
+  timestamp,
+  boolean,
+  varchar,
+  numeric,
+  pgEnum,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Define enums to match database
-export const orderStatus = pgEnum("order_status", ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']);
-export const paymentMethod = pgEnum("payment_method", ['cod', 'bank_transfer']);
+export const orderStatus = pgEnum("order_status", [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
+export const paymentMethod = pgEnum("payment_method", ["cod", "bank_transfer"]);
 
 export const users = pgTable("users", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
   email: varchar(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  role: varchar().default('customer'),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
+  role: varchar().default("customer"),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow(),
 });
 
 export const categories = pgTable("categories", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
   name: varchar().notNull(),
   slug: varchar().notNull(),
   description: text(),
   imageUrl: varchar("image_url"),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
 });
 
 export const products = pgTable("products", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
   name: varchar().notNull(),
   slug: varchar().notNull(),
   description: text(),
@@ -44,31 +69,45 @@ export const products = pgTable("products", {
   isNew: boolean("is_new").default(false),
   isOnSale: boolean("is_on_sale").default(false),
   isComingSoon: boolean("is_coming_soon").default(false),
-  rating: numeric({ precision: 2, scale: 1 }).default('0'),
+  rating: numeric({ precision: 2, scale: 1 }).default("0"),
   reviewCount: integer("review_count").default(0),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow(),
 });
 
 export const cartItems = pgTable("cart_items", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  productId: varchar("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
+  userId: varchar("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  productId: varchar("product_id")
+    .references(() => products.id, { onDelete: "cascade" })
+    .notNull(),
   quantity: integer().notNull(),
   size: varchar(),
   color: varchar(),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow(),
 });
 
 export const orders = pgTable("orders", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  status: orderStatus().default('pending'),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
+  userId: varchar("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  status: orderStatus().default("pending"),
   paymentMethod: paymentMethod("payment_method").notNull(),
-  paymentStatus: varchar("payment_status").default('pending'),
+  paymentStatus: varchar("payment_status").default("pending"),
   subtotal: numeric({ precision: 10, scale: 2 }).notNull(),
-  shippingFee: numeric("shipping_fee", { precision: 10, scale: 2 }).default('30000'),
+  shippingFee: numeric("shipping_fee", { precision: 10, scale: 2 }).default(
+    "30000",
+  ),
   total: numeric({ precision: 10, scale: 2 }).notNull(),
   customerName: varchar("customer_name").notNull(),
   customerPhone: varchar("customer_phone").notNull(),
@@ -78,37 +117,51 @@ export const orders = pgTable("orders", {
   shippingDistrict: varchar("shipping_district").notNull(),
   shippingWard: varchar("shipping_ward").notNull(),
   notes: text(),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow(),
 });
 
 export const orderItems = pgTable("order_items", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
-  orderId: varchar("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
-  productId: varchar("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
+  orderId: varchar("order_id")
+    .references(() => orders.id, { onDelete: "cascade" })
+    .notNull(),
+  productId: varchar("product_id")
+    .references(() => products.id, { onDelete: "cascade" })
+    .notNull(),
   quantity: integer().notNull(),
   price: numeric({ precision: 10, scale: 2 }).notNull(),
   size: varchar(),
   color: varchar(),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
 });
 
 export const reviews = pgTable("reviews", {
-  id: varchar().default(sql`gen_random_uuid()`).primaryKey().notNull(),
-  productId: varchar("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  id: varchar()
+    .default(sql`gen_random_uuid()`)
+    .primaryKey()
+    .notNull(),
+  productId: varchar("product_id")
+    .references(() => products.id, { onDelete: "cascade" })
+    .notNull(),
+  userId: varchar("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
   orderId: varchar("order_id").references(() => orders.id),
   rating: integer().notNull(),
   comment: text(),
   isVerified: boolean("is_verified").default(false),
-  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
+  createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "string" }).defaultNow(),
 });
 
 export const sessions = pgTable("sessions", {
   sid: varchar().primaryKey().notNull(),
   sess: text().notNull(), // Keep as text to match migration expectations
-  expire: timestamp({ mode: 'string' }).notNull(),
+  expire: timestamp({ mode: "string" }).notNull(),
 });
 
 // Type exports

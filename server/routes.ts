@@ -14,7 +14,7 @@ import {
   type CartItem,
   type Order,
   type OrderItem,
-  type Review
+  type Review,
 } from "@shared/schema";
 import { eq, and, sql, desc, asc, ilike, inArray, or } from "drizzle-orm";
 import multer from "multer";
@@ -34,9 +34,9 @@ const storage = multer.diskStorage({
     cb(null, uploadsDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, 'product-' + uniqueSuffix + path.extname(file.originalname));
-  }
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, "product-" + uniqueSuffix + path.extname(file.originalname));
+  },
 });
 
 const upload = multer({ storage });
@@ -54,7 +54,7 @@ export function registerRoutes(app: Express) {
     if (!req.session.user) {
       req.session.user = {
         id: req.user.claims.sub,
-        role: 'user' // default role, will be updated from database if needed
+        role: "user", // default role, will be updated from database if needed
       };
     }
 
@@ -80,7 +80,7 @@ export function registerRoutes(app: Express) {
       // Update session with user info
       req.session.user = {
         id: user.id,
-        role: user.role
+        role: user.role,
       };
 
       next();
@@ -104,17 +104,18 @@ export function registerRoutes(app: Express) {
   app.post("/api/categories", requireAdmin, async (req, res) => {
     try {
       const { name, description } = req.body;
-      
+
       // Generate slug from name
-      const slug = name.toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'd')
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '');
+      const slug = name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // Remove diacritics
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "d")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
 
       const [category] = await db
         .insert(categories)
@@ -130,17 +131,18 @@ export function registerRoutes(app: Express) {
   app.put("/api/categories/:id", requireAdmin, async (req, res) => {
     try {
       const { name, description } = req.body;
-      
+
       // Generate slug from name
-      const slug = name.toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'd')
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '');
+      const slug = name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // Remove diacritics
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "d")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
 
       const [category] = await db
         .update(categories)
@@ -169,8 +171,8 @@ export function registerRoutes(app: Express) {
         .limit(1);
 
       if (productsUsingCategory.length > 0) {
-        return res.status(400).json({ 
-          message: "Không thể xóa danh mục này vì đang có sản phẩm sử dụng" 
+        return res.status(400).json({
+          message: "Không thể xóa danh mục này vì đang có sản phẩm sử dụng",
         });
       }
 
@@ -194,24 +196,25 @@ export function registerRoutes(app: Express) {
   // Get featured products
   app.get("/api/products/featured", async (req, res) => {
     try {
-      const result = await db.select({
-        product: products,
-        category: categories
-      })
-      .from(products)
-      .leftJoin(categories, eq(products.categoryId, categories.id))
-      .where(and(eq(products.isActive, true), eq(products.isFeatured, true)))
-      .orderBy(desc(products.createdAt))
-      .limit(8);
+      const result = await db
+        .select({
+          product: products,
+          category: categories,
+        })
+        .from(products)
+        .leftJoin(categories, eq(products.categoryId, categories.id))
+        .where(and(eq(products.isActive, true), eq(products.isFeatured, true)))
+        .orderBy(desc(products.createdAt))
+        .limit(8);
 
-      const featuredProducts = result.map(row => ({
+      const featuredProducts = result.map((row) => ({
         ...row.product,
-        category: row.category
+        category: row.category,
       }));
 
       res.json(featuredProducts);
     } catch (error) {
-      console.error('Error fetching featured products:', error);
+      console.error("Error fetching featured products:", error);
       res.status(500).json({ message: "Failed to fetch featured products" });
     }
   });
@@ -219,47 +222,58 @@ export function registerRoutes(app: Express) {
   // Get all products with optional filtering
   app.get("/api/products", async (req, res) => {
     try {
-      const { categoryId, category, search, sortBy = "createdAt", sortOrder = "desc" } = req.query;
+      const {
+        categoryId,
+        category,
+        search,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+      } = req.query;
 
-      let query = db.select({
-        product: products,
-        category: categories
-      })
-      .from(products)
-      .leftJoin(categories, eq(products.categoryId, categories.id))
-      .where(eq(products.isActive, true));
+      let query = db
+        .select({
+          product: products,
+          category: categories,
+        })
+        .from(products)
+        .leftJoin(categories, eq(products.categoryId, categories.id))
+        .where(eq(products.isActive, true));
 
       // Apply search filter
-      if (search && typeof search === 'string') {
+      if (search && typeof search === "string") {
         query = query.where(
           and(
             eq(products.isActive, true),
             or(
               ilike(products.name, `%${search}%`),
-              ilike(products.description, `%${search}%`)
-            )
-          )
+              ilike(products.description, `%${search}%`),
+            ),
+          ),
         );
       }
 
       // Apply category filter - support both categoryId and category params
       const categoryParam = categoryId || category;
-      if (categoryParam && typeof categoryParam === 'string') {
+      if (categoryParam && typeof categoryParam === "string") {
         query = query.where(
           and(
             eq(products.isActive, true),
-            eq(products.categoryId, categoryParam)
-          )
+            eq(products.categoryId, categoryParam),
+          ),
         );
       }
 
       // Apply sorting
-      const orderColumn = sortBy === 'name' ? products.name :
-                         sortBy === 'price' ? products.price :
-                         sortBy === 'rating' ? products.rating :
-                         products.createdAt;
+      const orderColumn =
+        sortBy === "name"
+          ? products.name
+          : sortBy === "price"
+            ? products.price
+            : sortBy === "rating"
+              ? products.rating
+              : products.createdAt;
 
-      if (sortOrder === 'asc') {
+      if (sortOrder === "asc") {
         query = query.orderBy(asc(orderColumn));
       } else {
         query = query.orderBy(desc(orderColumn));
@@ -267,14 +281,14 @@ export function registerRoutes(app: Express) {
 
       const result = await query;
 
-      const productsWithCategories = result.map(row => ({
+      const productsWithCategories = result.map((row) => ({
         ...row.product,
-        category: row.category
+        category: row.category,
       }));
 
       res.json(productsWithCategories);
     } catch (error) {
-      console.error('Error fetching products:', error);
+      console.error("Error fetching products:", error);
       res.status(500).json({ message: "Failed to fetch products" });
     }
   });
@@ -297,7 +311,7 @@ export function registerRoutes(app: Express) {
           rating: reviews.rating,
           comment: reviews.comment,
           createdAt: reviews.createdAt,
-          userName: users.firstName
+          userName: users.firstName,
         })
         .from(reviews)
         .leftJoin(users, eq(reviews.userId, users.id))
@@ -326,8 +340,8 @@ export function registerRoutes(app: Express) {
           user: {
             id: users.id,
             firstName: users.firstName,
-            lastName: users.lastName
-          }
+            lastName: users.lastName,
+          },
         })
         .from(reviews)
         .leftJoin(users, eq(reviews.userId, users.id))
@@ -341,81 +355,128 @@ export function registerRoutes(app: Express) {
     }
   });
 
-  app.post("/api/products", requireAdmin, upload.array('images', 5), async (req, res) => {
-    try {
-      const { name, description, price, originalPrice, categoryId, stock, sizes, colors, isFeatured, isNew, isOnSale, isComingSoon, imageUrls } = req.body;
-
-      // Use existing imageUrls if provided, otherwise use uploaded files
-      let finalImageUrls = [];
-      if (imageUrls) {
-        try {
-          finalImageUrls = JSON.parse(imageUrls);
-        } catch {
-          finalImageUrls = [];
-        }
-      }
-      
-      // If no existing images and files were uploaded
-      if (finalImageUrls.length === 0 && req.files && (req.files as Express.Multer.File[]).length > 0) {
-        finalImageUrls = (req.files as Express.Multer.File[]).map(file =>
-          `/api/uploads/${file.filename}`
-        );
-      }
-
-      // Generate slug from name with Vietnamese character support
-      const slug = name.toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'd')
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '');
-
-      const [product] = await db
-        .insert(products)
-        .values({
+  app.post(
+    "/api/products",
+    requireAdmin,
+    upload.array("images", 5),
+    async (req, res) => {
+      try {
+        const {
           name,
-          slug,
           description,
           price,
-          originalPrice: originalPrice || null,
+          originalPrice,
           categoryId,
-          stock: parseInt(stock),
-          sizes: sizes ? (typeof sizes === 'string' ? sizes.split(',').map(s => s.trim()) : sizes) : [],
-          colors: colors ? (typeof colors === 'string' ? colors.split(',').map(c => c.trim()) : colors) : [],
-          imageUrls: finalImageUrls,
-          isFeatured: isFeatured === 'true',
-          isNew: isNew === 'true',
-          isOnSale: isOnSale === 'true',
-          isComingSoon: isComingSoon === 'true',
-          rating: "0",
-          reviewCount: 0
-        })
-        .returning();
+          stock,
+          sizes,
+          colors,
+          isFeatured,
+          isNew,
+          isOnSale,
+          isComingSoon,
+          imageUrls,
+        } = req.body;
 
-      res.json(product);
-    } catch (error) {
-      console.error("Error creating product:", error);
-      res.status(500).json({ message: "Failed to create product" });
-    }
-  });
+        // Use existing imageUrls if provided, otherwise use uploaded files
+        let finalImageUrls = [];
+        if (imageUrls) {
+          try {
+            finalImageUrls = JSON.parse(imageUrls);
+          } catch {
+            finalImageUrls = [];
+          }
+        }
+
+        // If no existing images and files were uploaded
+        if (
+          finalImageUrls.length === 0 &&
+          req.files &&
+          (req.files as Express.Multer.File[]).length > 0
+        ) {
+          finalImageUrls = (req.files as Express.Multer.File[]).map(
+            (file) => `/api/uploads/${file.filename}`,
+          );
+        }
+
+        // Generate slug from name with Vietnamese character support
+        const slug = name
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "") // Remove diacritics
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "d")
+          .replace(/[^a-z0-9\s-]/g, "")
+          .replace(/\s+/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "");
+
+        const [product] = await db
+          .insert(products)
+          .values({
+            name,
+            slug,
+            description,
+            price,
+            originalPrice: originalPrice || null,
+            categoryId,
+            stock: parseInt(stock),
+            sizes: sizes
+              ? typeof sizes === "string"
+                ? sizes.split(",").map((s) => s.trim())
+                : sizes
+              : [],
+            colors: colors
+              ? typeof colors === "string"
+                ? colors.split(",").map((c) => c.trim())
+                : colors
+              : [],
+            imageUrls: finalImageUrls,
+            isFeatured: isFeatured === "true",
+            isNew: isNew === "true",
+            isOnSale: isOnSale === "true",
+            isComingSoon: isComingSoon === "true",
+            rating: "0",
+            reviewCount: 0,
+          })
+          .returning();
+
+        res.json(product);
+      } catch (error) {
+        console.error("Error creating product:", error);
+        res.status(500).json({ message: "Failed to create product" });
+      }
+    },
+  );
 
   app.put("/api/products/:id", requireAdmin, async (req, res) => {
     try {
-      const { name, description, price, originalPrice, categoryId, stock, sizes, colors, isFeatured, isNew, isOnSale, isComingSoon, imageUrls } = req.body;
+      const {
+        name,
+        description,
+        price,
+        originalPrice,
+        categoryId,
+        stock,
+        sizes,
+        colors,
+        isFeatured,
+        isNew,
+        isOnSale,
+        isComingSoon,
+        imageUrls,
+      } = req.body;
 
       // Generate slug from name with Vietnamese character support
-      const slug = name.toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'd')
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '');
+      const slug = name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // Remove diacritics
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "d")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
 
       const updateData: any = {
         name,
@@ -425,12 +486,20 @@ export function registerRoutes(app: Express) {
         originalPrice: originalPrice || null,
         categoryId,
         stock: parseInt(stock),
-        sizes: sizes ? (typeof sizes === 'string' ? sizes.split(',').map(s => s.trim()) : sizes) : [],
-        colors: colors ? (typeof colors === 'string' ? colors.split(',').map(c => c.trim()) : colors) : [],
-        isFeatured: isFeatured === true || isFeatured === 'true',
-        isNew: isNew === true || isNew === 'true',
-        isOnSale: isOnSale === true || isOnSale === 'true',
-        isComingSoon: isComingSoon === true || isComingSoon === 'true'
+        sizes: sizes
+          ? typeof sizes === "string"
+            ? sizes.split(",").map((s) => s.trim())
+            : sizes
+          : [],
+        colors: colors
+          ? typeof colors === "string"
+            ? colors.split(",").map((c) => c.trim())
+            : colors
+          : [],
+        isFeatured: isFeatured === true || isFeatured === "true",
+        isNew: isNew === true || isNew === "true",
+        isOnSale: isOnSale === true || isOnSale === "true",
+        isComingSoon: isComingSoon === true || isComingSoon === "true",
       };
 
       // Handle image URLs - directly use the provided imageUrls array
@@ -482,7 +551,7 @@ export function registerRoutes(app: Express) {
           quantity: cartItems.quantity,
           size: cartItems.size,
           color: cartItems.color,
-          product: products
+          product: products,
         })
         .from(cartItems)
         .leftJoin(products, eq(cartItems.productId, products.id))
@@ -509,8 +578,10 @@ export function registerRoutes(app: Express) {
             eq(cartItems.userId, userId),
             eq(cartItems.productId, productId),
             size ? eq(cartItems.size, size) : sql`${cartItems.size} IS NULL`,
-            color ? eq(cartItems.color, color) : sql`${cartItems.color} IS NULL`
-          )
+            color
+              ? eq(cartItems.color, color)
+              : sql`${cartItems.color} IS NULL`,
+          ),
         );
 
       let cartItem;
@@ -543,8 +614,8 @@ export function registerRoutes(app: Express) {
         .where(
           and(
             eq(cartItems.id, req.params.id),
-            eq(cartItems.userId, req.session.user.id)
-          )
+            eq(cartItems.userId, req.session.user.id),
+          ),
         )
         .returning();
 
@@ -566,8 +637,8 @@ export function registerRoutes(app: Express) {
         .where(
           and(
             eq(cartItems.id, req.params.id),
-            eq(cartItems.userId, req.session.user.id)
-          )
+            eq(cartItems.userId, req.session.user.id),
+          ),
         )
         .returning();
 
@@ -600,14 +671,14 @@ export function registerRoutes(app: Express) {
               price: orderItems.price,
               size: orderItems.size,
               color: orderItems.color,
-              product: products
+              product: products,
             })
             .from(orderItems)
             .leftJoin(products, eq(orderItems.productId, products.id))
             .where(eq(orderItems.orderId, order.id));
 
           return { ...order, items };
-        })
+        }),
       );
 
       res.json(ordersWithItems);
@@ -619,14 +690,16 @@ export function registerRoutes(app: Express) {
 
   app.post("/api/orders", requireAuth, async (req, res) => {
     const userId = req.session.user.id;
-    const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+    });
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
     const userCartItems = await db
       .select({
         cartItem: cartItems,
-        product: products
+        product: products,
       })
       .from(cartItems)
       .leftJoin(products, eq(cartItems.productId, products.id))
@@ -643,47 +716,53 @@ export function registerRoutes(app: Express) {
         shippingProvince,
         shippingDistrict,
         shippingWard,
-        paymentMethod = "cod"
+        paymentMethod = "cod",
       } = req.body;
 
       if (!shippingAddress || !customerPhone) {
         return res.status(400).json({
-          message: "Địa chỉ giao hàng và số điện thoại là bắt buộc"
+          message: "Địa chỉ giao hàng và số điện thoại là bắt buộc",
         });
       }
 
-      const subtotal = userCartItems.reduce((sum, item) => sum + (parseFloat(item.product!.price) * item.cartItem.quantity), 0);
+      const subtotal = userCartItems.reduce(
+        (sum, item) =>
+          sum + parseFloat(item.product!.price) * item.cartItem.quantity,
+        0,
+      );
       const shippingFee = 30000; // Default shipping fee
       const total = subtotal + shippingFee;
 
       // Create order
-      const [newOrder] = await db.insert(orders).values({
-        userId: user.id,
-        subtotal: subtotal.toString(),
-        shippingFee: shippingFee.toString(),
-        total: total.toString(),
-        status: "pending",
-        shippingAddress,
-        customerPhone,
-        notes,
-        shippingProvince: shippingProvince || "",
-        shippingDistrict: shippingDistrict || "",
-        shippingWard: shippingWard || "",
-        paymentMethod: paymentMethod as "cod" | "bank_transfer",
-        paymentStatus: "pending",
-        customerName: `${user.firstName} ${user.lastName}`,
-        customerEmail: user.email,
-      }).returning();
-
+      const [newOrder] = await db
+        .insert(orders)
+        .values({
+          userId: user.id,
+          subtotal: subtotal.toString(),
+          shippingFee: shippingFee.toString(),
+          total: total.toString(),
+          status: "pending",
+          shippingAddress,
+          customerPhone,
+          notes,
+          shippingProvince: shippingProvince || "",
+          shippingDistrict: shippingDistrict || "",
+          shippingWard: shippingWard || "",
+          paymentMethod: paymentMethod as "cod" | "bank_transfer",
+          paymentStatus: "pending",
+          customerName: `${user.firstName} ${user.lastName}`,
+          customerEmail: user.email,
+        })
+        .returning();
 
       // Create order items
-      const orderItemsData = userCartItems.map(item => ({
+      const orderItemsData = userCartItems.map((item) => ({
         orderId: newOrder.id,
         productId: item.cartItem.productId,
         quantity: item.cartItem.quantity,
         price: item.product!.price,
         size: item.cartItem.size,
-        color: item.cartItem.color
+        color: item.cartItem.color,
       }));
 
       await db.insert(orderItems).values(orderItemsData);
@@ -709,10 +788,7 @@ export function registerRoutes(app: Express) {
         .select()
         .from(reviews)
         .where(
-          and(
-            eq(reviews.productId, productId),
-            eq(reviews.userId, userId)
-          )
+          and(eq(reviews.productId, productId), eq(reviews.userId, userId)),
         );
 
       if (existingReview) {
@@ -728,14 +804,14 @@ export function registerRoutes(app: Express) {
           and(
             eq(orderItems.productId, productId),
             eq(orders.userId, userId),
-            eq(orders.status, 'delivered')
-          )
+            eq(orders.status, "delivered"),
+          ),
         )
         .limit(1);
 
-      res.json({ 
-        canReview: true, 
-        hasPurchased: hasPurchased.length > 0 
+      res.json({
+        canReview: true,
+        hasPurchased: hasPurchased.length > 0,
       });
     } catch (error) {
       console.error("Error checking review permission:", error);
@@ -751,7 +827,9 @@ export function registerRoutes(app: Express) {
       const userId = req.session.user.id;
 
       if (!rating || rating < 1 || rating > 5) {
-        return res.status(400).json({ message: "Rating must be between 1 and 5" });
+        return res
+          .status(400)
+          .json({ message: "Rating must be between 1 and 5" });
       }
 
       // Check if user already reviewed this product
@@ -759,14 +837,13 @@ export function registerRoutes(app: Express) {
         .select()
         .from(reviews)
         .where(
-          and(
-            eq(reviews.productId, productId),
-            eq(reviews.userId, userId)
-          )
+          and(eq(reviews.productId, productId), eq(reviews.userId, userId)),
         );
 
       if (existingReview) {
-        return res.status(400).json({ message: "Bạn đã đánh giá sản phẩm này rồi" });
+        return res
+          .status(400)
+          .json({ message: "Bạn đã đánh giá sản phẩm này rồi" });
       }
 
       const [review] = await db
@@ -775,7 +852,7 @@ export function registerRoutes(app: Express) {
           productId,
           userId,
           rating: parseInt(rating),
-          comment: comment || null
+          comment: comment || null,
         })
         .returning();
 
@@ -785,13 +862,14 @@ export function registerRoutes(app: Express) {
         .from(reviews)
         .where(eq(reviews.productId, productId));
 
-      const avgRating = allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length;
+      const avgRating =
+        allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length;
 
       await db
         .update(products)
         .set({
           rating: avgRating.toFixed(1),
-          reviewCount: allReviews.length
+          reviewCount: allReviews.length,
         })
         .where(eq(products.id, productId));
 
@@ -829,7 +907,10 @@ export function registerRoutes(app: Express) {
   // Users (Admin)
   app.get("/api/users", requireAdmin, async (req, res) => {
     try {
-      const allUsers = await db.select().from(users).orderBy(desc(users.createdAt));
+      const allUsers = await db
+        .select()
+        .from(users)
+        .orderBy(desc(users.createdAt));
       res.json(allUsers);
     } catch (error) {
       console.error("Error fetching users:", error);
@@ -839,7 +920,10 @@ export function registerRoutes(app: Express) {
 
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
-      const allUsers = await db.select().from(users).orderBy(desc(users.createdAt));
+      const allUsers = await db
+        .select()
+        .from(users)
+        .orderBy(desc(users.createdAt));
       res.json(allUsers);
     } catch (error) {
       console.error("Error fetching users:", error);
@@ -897,8 +981,8 @@ export function registerRoutes(app: Express) {
             id: users.id,
             firstName: users.firstName,
             lastName: users.lastName,
-            email: users.email
-          }
+            email: users.email,
+          },
         })
         .from(orders)
         .leftJoin(users, eq(orders.userId, users.id))
@@ -913,14 +997,14 @@ export function registerRoutes(app: Express) {
               price: orderItems.price,
               size: orderItems.size,
               color: orderItems.color,
-              product: products
+              product: products,
             })
             .from(orderItems)
             .leftJoin(products, eq(orderItems.productId, products.id))
             .where(eq(orderItems.orderId, order.id));
 
           return { ...order, user, items };
-        })
+        }),
       );
 
       res.json(ordersWithItems);
@@ -984,8 +1068,8 @@ export function registerRoutes(app: Express) {
       const totalRevenueResult = await db
         .select({ sum: sql<string>`sum(${orders.total})` })
         .from(orders)
-        .where(eq(orders.status, 'delivered'));
-      const totalRevenue = parseFloat(totalRevenueResult[0]?.sum || '0');
+        .where(eq(orders.status, "delivered"));
+      const totalRevenue = parseFloat(totalRevenueResult[0]?.sum || "0");
 
       // Get total customers
       const totalCustomersResult = await db
@@ -1003,7 +1087,7 @@ export function registerRoutes(app: Express) {
         totalOrders,
         totalRevenue,
         totalCustomers,
-        totalProducts
+        totalProducts,
       });
     } catch (error) {
       console.error("Error fetching dashboard stats:", error);
@@ -1017,54 +1101,67 @@ export function registerRoutes(app: Express) {
     try {
       // Return default shipping fee since settings table doesn't exist
       res.json({
-        shippingFee: "30000"
+        shippingFee: "30000",
       });
     } catch (error) {
       console.error("Error fetching shipping fee:", error);
       res.status(500).json({
-        message: "Failed to fetch shipping fee"
+        message: "Failed to fetch shipping fee",
       });
     }
   });
 
-  app.put("/api/admin/settings/shipping-fee", requireAdmin, async (req, res) => {
-    try {
-      const { shippingFee } = req.body;
+  app.put(
+    "/api/admin/settings/shipping-fee",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const { shippingFee } = req.body;
 
-      // No longer updating settings table, just respond with the new fee
-      res.json({ shippingFee });
-    } catch (error) {
-      console.error("Error updating shipping fee:", error);
-      res.status(500).json({ message: "Failed to update shipping fee" });
-    }
-  });
-
-
+        // No longer updating settings table, just respond with the new fee
+        res.json({ shippingFee });
+      } catch (error) {
+        console.error("Error updating shipping fee:", error);
+        res.status(500).json({ message: "Failed to update shipping fee" });
+      }
+    },
+  );
 
   // Image upload endpoint
-  app.post("/api/upload/image", requireAuth, upload.single('image'), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No image file provided" });
-      }
+  app.post(
+    "/api/upload/image",
+    requireAuth,
+    upload.single("image"),
+    async (req, res) => {
+      try {
+        if (!req.file) {
+          return res.status(400).json({ message: "No image file provided" });
+        }
 
-      const imageUrl = `/api/uploads/${req.file.filename}`;
-      console.log("Image uploaded:", {
-        originalName: req.file.originalname,
-        filename: req.file.filename,
-        url: imageUrl,
-        size: req.file.size
-      });
-      res.json({ url: imageUrl });
-    } catch (error) {
-      console.error("Error uploading image:", error);
-      res.status(500).json({ message: "Failed to upload image" });
-    }
-  });
+        const imageUrl = `/api/uploads/${req.file.filename}`;
+        console.log("Image uploaded:", {
+          originalName: req.file.originalname,
+          filename: req.file.filename,
+          url: imageUrl,
+          size: req.file.size,
+        });
+        res.json({ url: imageUrl });
+      } catch (error) {
+        console.error("Error uploading image:", error);
+        res.status(500).json({ message: "Failed to upload image" });
+      }
+    },
+  );
 
   // Serve uploaded files
-  app.use("/attached_assets", express.static(path.join(process.cwd(), "attached_assets")));
-  app.use("/api/uploads", express.static(path.join(process.cwd(), "attached_assets", "uploads")));
+  app.use(
+    "/attached_assets",
+    express.static(path.join(process.cwd(), "attached_assets")),
+  );
+  app.use(
+    "/api/uploads",
+    express.static(path.join(process.cwd(), "attached_assets", "uploads")),
+  );
 
   return server;
 }
